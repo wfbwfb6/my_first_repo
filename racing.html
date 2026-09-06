@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🏎️ 极速漂移 · 氮气 / 倒计时 / 双人分屏</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b1014;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:#e8f3f0;user-select:none;overscroll-behavior:none;}
+body{position:fixed;inset:0;touch-action:none;}
+  #game{display:block;width:100%;height:100%;touch-action:none;}
+
+  .hud{position:fixed;inset:0;pointer-events:none;z-index:5;}
+  .phud{position:absolute;left:0;top:0;width:100%;height:100%;}
+  #hud1{display:none;}
+  body.m2 #hud0{height:50%;}
+  body.m2 #hud1{display:block;top:50%;height:50%;}
+
+  .card{position:absolute;background:rgba(10,20,24,.62);border:1px solid rgba(76,194,163,.28);
+    border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 6px 20px rgba(0,0,0,.35);}
+  #hud1 .card{border-color:rgba(96,165,250,.32);}
+
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;line-height:1.5;}
+  .k{font-size:11px;letter-spacing:2px;color:#7fa8a0;font-weight:600;}
+  .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:#e8f3f0;}
+  .v.hl{color:#4cc2a3;}
+  #bestV0,#bestV1{font-size:14px;color:#9fc9c0;}
+  .posRow{display:none;}
+  body.m2 .posRow{display:flex;}
+
+  .ptag{font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:4px;opacity:.95;}
+
+  /* 左上：圈数 / 计时 */
+  .info{left:16px;top:16px;min-width:178px;}
+  /* 右上：速度 */
+  .speed{right:16px;top:16px;text-align:right;min-width:158px;}
+  .spd{font-size:44px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+    color:#4cc2a3;text-shadow:0 0 18px rgba(76,194,163,.45);}
+  #hud1 .spd{color:#5aa9ff;text-shadow:0 0 18px rgba(90,169,255,.45);}
+  .unit{font-size:12px;color:#7fa8a0;letter-spacing:3px;margin-top:2px;}
+  .bar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:9px;overflow:hidden;}
+  .barIn{height:100%;width:0%;border-radius:4px;
+    background:linear-gradient(90deg,#4cc2a3,#7ee0c4 60%,#ffd166);}
+  #hud1 .barIn{background:linear-gradient(90deg,#5aa9ff,#8fd0ff 60%,#ffd166);}
+  .gearRow{margin-top:8px;font-size:12px;color:#9fc9c0;letter-spacing:1px;}
+  .nosRow{display:flex;align-items:center;gap:8px;margin-top:9px;justify-content:flex-end;}
+  .nk{font-size:11px;letter-spacing:2px;color:#7fa8a0;font-weight:700;}
+  .nbar{width:96px;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;
+    border:1px solid rgba(120,200,255,.25);}
+  .nbarIn{height:100%;width:100%;border-radius:5px;
+    background:linear-gradient(90deg,#2b8cff,#7ee0ff);transition:width .08s linear;}
+  .nbarIn.low{background:linear-gradient(90deg,#7a5b2a,#c9922f);}
+  .nbarIn.burn{background:linear-gradient(90deg,#ffd166,#ff7a59);}
+
+  /* 顶部居中：小地图（避开底部触屏按钮） */
+  #miniBox{left:50%;top:10px;transform:translateX(-50%);padding:6px;}
+  #mini{display:block;width:150px;height:100px;}
+  body.m2 #miniBox{display:none !important;}
+
+  /* 每位玩家的中上提示 */
+  .pmsg{position:absolute;left:50%;top:54px;transform:translateX(-50%);
+    font-size:19px;font-weight:800;letter-spacing:2px;opacity:0;transition:opacity .18s;
+    text-shadow:0 2px 12px rgba(0,0,0,.7);white-space:nowrap;}
+  .pmsg.on{opacity:1;}
+
+  /* 底部操作提示 */
+  #help{left:50%;bottom:18px;transform:translateX(-50%);font-size:12px;color:#8fb5ad;
+    padding:8px 16px;letter-spacing:.5px;transition:opacity .6s;white-space:nowrap;}
+  body.m2 #help{font-size:11px;}
+  kbd{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    border-bottom-width:2px;border-radius:5px;padding:1px 6px;margin:0 2px;font-size:11px;color:#dff0ec;}
+
+  /* 倒计时 */
+  #cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;}
+  #cd.on{display:flex;}
+  #cdIn{font-size:130px;font-weight:900;letter-spacing:6px;color:#fff;
+    text-shadow:0 0 40px rgba(76,194,163,.75),0 6px 24px rgba(0,0,0,.6);}
+  #cdIn.pop{animation:pop .62s ease-out;}
+  #cdIn.go{color:#7ee0c4;text-shadow:0 0 52px rgba(126,224,196,.9),0 6px 24px rgba(0,0,0,.6);}
+  @keyframes pop{0%{transform:scale(.35);opacity:0;}25%{transform:scale(1.15);opacity:1;}
+    70%{transform:scale(1);opacity:1;}100%{transform:scale(1.6);opacity:0;}}
+
+  /* 开始菜单 */
+  #menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,rgba(9,26,24,.86),rgba(4,8,10,.96));
+    pointer-events:auto;}
+  #menu.off{display:none;}
+  #menuIn{text-align:center;max-width:760px;padding:0 20px;}
+  #mTitle{font-size:44px;font-weight:900;letter-spacing:3px;color:#4cc2a3;
+    text-shadow:0 0 30px rgba(76,194,163,.45);}
+  #mSub{margin-top:8px;font-size:14px;color:#9fc9c0;letter-spacing:1px;}
+  #mBtns{margin-top:26px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+  .mbtn{pointer-events:auto;cursor:pointer;font:inherit;font-size:17px;font-weight:800;
+    letter-spacing:2px;padding:14px 34px;border-radius:14px;color:#0b1014;border:0;
+    background:linear-gradient(180deg,#7ee0c4,#4cc2a3);box-shadow:0 8px 22px rgba(76,194,163,.3);
+    transition:transform .12s,box-shadow .12s;}
+  .mbtn.b2{background:linear-gradient(180deg,#8fd0ff,#3d8fe8);box-shadow:0 8px 22px rgba(90,169,255,.3);}
+  .mbtn:hover{transform:translateY(-2px);}
+  .mbtn:active{transform:translateY(1px);}
+  #mKeys{margin-top:26px;font-size:12.5px;color:#8fb5ad;line-height:2;text-align:left;
+    display:inline-block;background:rgba(10,20,24,.5);border:1px solid rgba(76,194,163,.2);
+    border-radius:12px;padding:12px 20px;}
+  #mKeys b{color:#cfe6e0;}
+  #mHint{margin-top:16px;font-size:12px;color:#6f948c;}
+
+  /* 结果遮罩 */
+  #over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(4,8,10,.8);opacity:0;pointer-events:none;transition:opacity .35s;}
+  #over.on{opacity:1;pointer-events:auto;}
+  #overIn{text-align:center;transform:translateY(10px);transition:transform .35s;}
+  #over.on #overIn{transform:translateY(0);}
+  #overT{font-size:38px;font-weight:900;color:#4cc2a3;text-shadow:0 0 26px rgba(76,194,163,.5);}
+  #overD{margin-top:12px;font-size:16px;color:#cfe6e0;line-height:1.9;}
+  #overB{margin-top:20px;font-size:14px;color:#8fb5ad;}
+  .rrow{display:flex;justify-content:space-between;gap:22px;font-size:15px;line-height:1.9;}
+  .rrow span:first-child{color:#9fc9c0;}
+
+  /* ===================== 触屏控制（手机 / 平板，单人与双人） ===================== */
+  #touch{display:none;}
+  body.touch.racing #touch{display:block;}
+  body.touch.racing #help{display:none;}
+
+  .tgroup{position:absolute;inset:0;}
+  body.m2 .tgroup[data-p="0"]{inset:0 50% 0 0;}
+  body.m2 .tgroup[data-p="1"]{position:absolute;inset:0 0 0 50%;}
+  .tgroup[data-p="1"]{display:none;}
+  body.m2 .tgroup[data-p="1"]{display:block;}
+
+  .tb{position:absolute;background:rgba(76,194,163,.15);border:1.5px solid rgba(76,194,163,.5);
+    border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:800;color:#cdf1e7;pointer-events:auto;touch-action:none;
+    user-select:none;-webkit-user-select:none;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
+  .tb.act{background:rgba(76,194,163,.42);transform:scale(.94);}
+  .tb.nos{background:rgba(90,169,255,.15);border-color:rgba(120,200,255,.6);color:#cfeaff;}
+  .tb.nos.act{background:rgba(90,169,255,.42);}
+  .tb.dr{background:rgba(255,209,102,.15);border-color:rgba(255,209,102,.6);color:#ffe9a8;}
+  .tb.dr.act{background:rgba(255,209,102,.42);}
+  .tlabel{position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    font-size:12px;font-weight:800;letter-spacing:3px;opacity:.75;pointer-events:none;}
+  body:not(.m2) .tlabel{display:none;}
+
+  /* 按钮定位（以所在 .tgroup 为容器；分屏时自动贴到各自半屏） */
+  .tb.t-left {left:16px;  bottom:120px;width:74px;height:74px;}
+  .tb.t-right{left:96px;  bottom:120px;width:74px;height:74px;}
+  .tb.t-up   {right:18px; bottom:205px;width:78px;height:78px;}
+  .tb.t-down {right:18px; bottom:120px;width:78px;height:78px;}
+  .tb.t-dr   {right:104px;bottom:205px;width:64px;height:64px;font-size:13px;}
+  .tb.t-nos  {right:104px;bottom:120px;width:64px;height:64px;font-size:14px;}
+
+  /* 顶部/底部 控制条（暂停 / 重开 / 菜单）—— 仅触屏、比赛中显示 */
+  #tctrl{display:none;}
+  body.touch.racing #tctrl{display:flex;}
+  #tctrl{position:absolute;left:50%;transform:translateX(-50%);gap:12px;z-index:8;pointer-events:auto;}
+  body:not(.m2) #tctrl{bottom:14px;}
+  body.m2 #tctrl{top:10px;}
+  .tcbtn{pointer-events:auto;cursor:pointer;width:46px;height:46px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.28);background:rgba(10,20,24,.6);color:#e8f3f0;
+    font-size:20px;display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+  .tcbtn:active{background:rgba(76,194,163,.4);}
+
+  /* 菜单：触屏显示操作说明，隐藏键盘说明 */
+  #mTouch{display:none;margin-top:26px;font-size:14px;color:#9fc9c0;line-height:1.95;
+    background:rgba(10,20,24,.5);border:1px solid rgba(76,194,163,.2);border-radius:12px;padding:12px 18px;}
+  body.touch #mKeys{display:none;}
+  body.touch #mTouch{display:block;}
+
+  /* 窄屏（手机竖屏）自适应：缩小 HUD 与按钮，避免重叠 */
+  @media (max-width:560px){
+    .info{left:8px;top:8px;min-width:118px;padding:6px 9px;}
+    .speed{right:8px;top:8px;min-width:104px;padding:6px 9px;}
+    .spd{font-size:30px;}
+    .k{font-size:9px;letter-spacing:1px;}
+    .v{font-size:14px;}
+    #bestV0,#bestV1{font-size:12px;}
+    .ptag{font-size:10px;}
+    #mini{width:120px;height:80px;}
+    .tb{font-size:17px;}
+    .tb.t-left {left:12px;  bottom:104px;width:62px;height:62px;}
+    .tb.t-right{left:80px;  bottom:104px;width:62px;height:62px;}
+    .tb.t-up   {right:14px; bottom:172px;width:66px;height:66px;}
+    .tb.t-down {right:14px; bottom:100px;width:66px;height:66px;}
+    .tb.t-dr   {right:84px; bottom:172px;width:54px;height:54px;font-size:11px;}
+    .tb.t-nos  {right:84px; bottom:100px;width:54px;height:54px;font-size:12px;}
+    #tctrl{gap:8px;}
+    .tcbtn{width:40px;height:40px;font-size:17px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+
+  <!-- ============ 玩家 1 HUD ============ -->
+  <div class="phud" id="hud0">
+    <div class="card info">
+      <div class="ptag" style="color:#ff8a70">P1</div>
+      <div class="row"><span class="k">LAP 圈数</span><span class="v hl" id="lapV0">1/5</span></div>
+      <div class="row posRow"><span class="k">POS 名次</span><span class="v" id="posV0">1</span></div>
+      <div class="row"><span class="k">TIME 本圈</span><span class="v" id="timeV0">0.00</span></div>
+      <div class="row"><span class="k">BEST 最佳</span><span class="v" id="bestV0">--</span></div>
+      <div class="row"><span class="k">DRIFT 漂移分</span><span class="v" id="driftV0">0</span></div>
+    </div>
+    <div class="card speed">
+      <div class="spd" id="spd0">0</div>
+      <div class="unit">KM / H</div>
+      <div class="bar"><div class="barIn" id="barIn0"></div></div>
+      <div class="gearRow"><span id="gearV0">N</span> · <span id="surfV0">赛道</span></div>
+      <div class="nosRow"><span class="nk">NOS</span><div class="nbar"><div class="nbarIn" id="nosIn0"></div></div></div>
+    </div>
+    <div class="pmsg" id="msg0"></div>
+  </div>
+
+  <!-- ============ 玩家 2 HUD ============ -->
+  <div class="phud" id="hud1">
+    <div class="card info">
+      <div class="ptag" style="color:#8fd0ff">P2</div>
+      <div class="row"><span class="k">LAP 圈数</span><span class="v hl" id="lapV1">1/5</span></div>
+      <div class="row posRow"><span class="k">POS 名次</span><span class="v" id="posV1">2</span></div>
+      <div class="row"><span class="k">TIME 本圈</span><span class="v" id="timeV1">0.00</span></div>
+      <div class="row"><span class="k">BEST 最佳</span><span class="v" id="bestV1">--</span></div>
+      <div class="row"><span class="k">DRIFT 漂移分</span><span class="v" id="driftV1">0</span></div>
+    </div>
+    <div class="card speed">
+      <div class="spd" id="spd1">0</div>
+      <div class="unit">KM / H</div>
+      <div class="bar"><div class="barIn" id="barIn1"></div></div>
+      <div class="gearRow"><span id="gearV1">N</span> · <span id="surfV1">赛道</span></div>
+      <div class="nosRow"><span class="nk">NOS</span><div class="nbar"><div class="nbarIn" id="nosIn1"></div></div></div>
+    </div>
+    <div class="pmsg" id="msg1"></div>
+  </div>
+
+  <div class="card" id="miniBox"><canvas id="mini" width="336" height="264"></canvas></div>
+
+  <div id="cd"><div id="cdIn">3</div></div>
+
+  <div class="card" id="help"></div>
+
+  <div id="over"><div id="overIn">
+    <div id="overT">🏁 完 赛 !</div>
+    <div id="overD"></div>
+    <div id="overB">按 <kbd>R</kbd> 再来一局 &nbsp;·&nbsp; 按 <kbd>M</kbd> 返回菜单</div>
+  </div></div>
+
+  <div id="menu"><div id="menuIn">
+    <div id="mTitle">🏎️ 极速漂移</div>
+    <div id="mSub">氮气加速 · 倒计时发车 · 双人同屏分屏 · 单文件零依赖</div>
+    <div id="mBtns">
+      <button class="mbtn" id="btn1P">单人游戏</button>
+      <button class="mbtn b2" id="btn2P">双人分屏</button>
+    </div>
+    <div id="mKeys">
+      <b>单人：</b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 驾驶 ·
+      <kbd>空格</kbd> 手刹漂移 · <kbd>Shift</kbd> 氮气<br>
+      <b>双人：</b>P1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>空格</kbd> 漂移 + <kbd>左Shift</kbd> 氮气<br>
+      <b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</b>P2 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> + <kbd>/</kbd> 漂移 + <kbd>右Shift</kbd> 氮气<br>
+      <b>通用：</b><kbd>P</kbd> 暂停 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 返回菜单 · 漂移可回充氮气
+    </div>
+    <div id="mHint">按 <kbd>1</kbd> 单人 &nbsp;/&nbsp; <kbd>2</kbd> 双人分屏</div>
+    <div id="mTouch">
+      📱 触屏操作：左下 <b>◀▶</b> 转向 · 右下 <b>▲▼</b> 油门/刹车 · <b>漂移</b> · <b>NOS</b> 氮气<br>
+      顶部 <b>⏸</b> 暂停 · <b>↻</b> 重开 · <b>☰</b> 菜单 &nbsp;|&nbsp; 双人分屏建议横屏使用
+    </div>
+  </div></div>
+
+  <div id="touch">
+    <!-- 玩家 1 触屏簇（单人占满全屏；双人贴左半屏） -->
+    <div class="tgroup" data-p="0">
+      <div class="tlabel" style="color:#ff8a70">P1</div>
+      <div class="tb t-left"  data-k="left">◀</div>
+      <div class="tb t-right" data-k="right">▶</div>
+      <div class="tb t-up"    data-k="up">▲</div>
+      <div class="tb t-down"  data-k="down">▼</div>
+      <div class="tb t-dr dr" data-k="hb">漂移</div>
+      <div class="tb t-nos nos" data-k="nos">NOS</div>
+    </div>
+    <!-- 玩家 2 触屏簇（仅双人模式显示，贴右半屏） -->
+    <div class="tgroup" data-p="1">
+      <div class="tlabel" style="color:#8fd0ff">P2</div>
+      <div class="tb t-left"  data-k="left">◀</div>
+      <div class="tb t-right" data-k="right">▶</div>
+      <div class="tb t-up"    data-k="up">▲</div>
+      <div class="tb t-down"  data-k="down">▼</div>
+      <div class="tb t-dr dr" data-k="hb">漂移</div>
+      <div class="tb t-nos nos" data-k="nos">NOS</div>
+    </div>
+  </div>
+
+  <!-- 触屏控制条：暂停 / 重开 / 菜单 -->
+  <div id="tctrl">
+    <div class="tcbtn" id="tcPause"   title="暂停">⏸</div>
+    <div class="tcbtn" id="tcRestart" title="重开">↻</div>
+    <div class="tcbtn" id="tcMenu"    title="菜单">☰</div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ==================================================================
+   极速漂移 —— 单文件赛车（零外部依赖 / 双击即玩 / 可直传 GitHub Pages）
+   功能：氮气加速 · 倒计时发车 · 双人同屏分屏 · 漂移 · 跑圈计时
+   ================================================================== */
+
+var VERSION = 'v2 · 2026.09.06';
+
+/* ------------------------------ 常量 ------------------------------ */
+var MAX_SPEED   = 560;   // px/s 上限（赛道）
+var ACCEL       = 540;   // 引擎加速度 px/s^2
+var BRAKE       = 700;   // 刹车减速度
+var REV_ACCEL   = 230;   // 倒车加速度
+var MAX_REV     = 170;   // 倒车最高速
+var DRAG_ROAD   = 0.18;  // 赛道滚动阻力系数
+var DRAG_GRASS  = 1.45;  // 草地额外阻力
+var GRASS_CAP   = 250;   // 草地限速
+var TURN_RATE   = 2.95;  // 最大角速度 rad/s
+var GRIP_ROAD   = 8.0;   // 侧向抓地（越大越不滑）
+var GRIP_GRASS  = 4.2;
+var GRIP_DRIFT  = 1.55;  // 手刹漂移抓地
+var ROAD_W      = 150;   // 路面宽度
+var HALF_W      = ROAD_W / 2;
+var KMH         = 0.48;  // px/s -> km/h
+var TOTAL_LAPS  = 5;
+var CAR_L = 40, CAR_W = 20;
+
+/* 氮气 */
+var NOS_MAX     = 100;   // 氮气上限
+var NOS_BURN    = 30;    // 每秒消耗
+var NOS_DRIFT   = 26;    // 漂移每秒回充
+var NOS_PASSIVE = 2.2;   // 赛道行驶缓慢回充
+var NOS_ACCEL   = 640;   // 氮气额外加速度
+var NOS_MUL     = 1.42;  // 氮气极速倍率
+var NOS_MIN_USE = 3;     // 低于此值不能点火
+
+/* 倒计时 */
+var CD_TIME     = 3.0;   // 3 - 2 - 1
+var GO_TIME     = 0.9;   // GO! 显示时长
+
+/* --------------------------- 赛道生成 --------------------------- */
+// 半径谐波函数：曲率连续平滑，天然不自交，快慢弯交替（避免急死弯）
+var CTRL = [];
+(function(){
+  var M = 12;
+  for(var i=0;i<M;i++){
+    var t = i/M*Math.PI*2;
+    var r = 600 + 68*Math.sin(2*t + 0.7) + 24*Math.sin(3*t - 1.2);
+    CTRL.push([Math.cos(t)*r, Math.sin(t)*r*0.84]);
+  }
+})();
+
+function cr(p0,p1,p2,p3,t){
+  var t2=t*t, t3=t2*t;
+  return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+}
+function catmullClosed(pts, sub){
+  var out=[], n=pts.length, i, j;
+  for(i=0;i<n;i++){
+    var p0=pts[(i-1+n)%n], p1=pts[i], p2=pts[(i+1)%n], p3=pts[(i+2)%n];
+    for(j=0;j<sub;j++){
+      var t=j/sub;
+      out.push([cr(p0[0],p1[0],p2[0],p3[0],t), cr(p0[1],p1[1],p2[1],p3[1],t)]);
+    }
+  }
+  return out;
+}
+function resampleClosed(pts, spacing){
+  var n=pts.length, cum=[0], i;
+  for(i=1;i<=n;i++){
+    var a=pts[i-1], b=pts[i%n];
+    cum.push(cum[i-1]+Math.hypot(b[0]-a[0], b[1]-a[1]));
+  }
+  var total=cum[n], m=Math.max(16, Math.round(total/spacing)), step=total/m, out=[], idx=0;
+  for(var k=0;k<m;k++){
+    var target=k*step;
+    while(idx<n-1 && cum[idx+1] < target) idx++;
+    var segLen=cum[idx+1]-cum[idx];
+    var t = segLen>1e-6 ? (target-cum[idx])/segLen : 0;
+    var a2=pts[idx], b2=pts[(idx+1)%n];
+    out.push([a2[0]+(b2[0]-a2[0])*t, a2[1]+(b2[1]-a2[1])*t]);
+  }
+  return out;
+}
+
+var dense = catmullClosed(CTRL, 40);
+var TRACK = resampleClosed(dense, 11);      // 中线
+var N = TRACK.length;
+var TAN = [], NOR = [];                      // 切线 / 法线
+(function(){
+  for(var i=0;i<N;i++){
+    var p=TRACK[(i-1+N)%N], q=TRACK[(i+1)%N];
+    var dx=q[0]-p[0], dy=q[1]-p[1], L=Math.hypot(dx,dy)||1;
+    dx/=L; dy/=L;
+    TAN.push([dx,dy]);
+    NOR.push([-dy,dx]);
+  }
+})();
+var START_I = 0;
+
+// 世界包围盒（用于轮胎痕离屏画布 & 小地图）
+var BB={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};
+(function(){
+  for(var i=0;i<N;i++){
+    var p=TRACK[i];
+    if(p[0]<BB.x0)BB.x0=p[0]; if(p[0]>BB.x1)BB.x1=p[0];
+    if(p[1]<BB.y0)BB.y0=p[1]; if(p[1]>BB.y1)BB.y1=p[1];
+  }
+  var pad=420;
+  BB.x0-=pad; BB.y0-=pad; BB.x1+=pad; BB.y1+=pad;
+})();
+
+/* ------------------------------ 画布 ------------------------------ */
+function E(id){ return document.getElementById(id); }
+var cv = E('game');
+var ctx = cv.getContext('2d');
+var mini = E('mini');
+var mctx = mini.getContext('2d');
+var W=0, H=0, DPR=1;
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = cv.clientWidth || window.innerWidth;
+  H = cv.clientHeight || window.innerHeight;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+}
+window.addEventListener('resize', resize);
+
+/* 草地图案 tile（一次生成，程序化，无外部图片） */
+var grassPat = (function(){
+  var t=document.createElement('canvas'); t.width=t.height=64;
+  var c=t.getContext('2d');
+  c.fillStyle='#2f5d3a'; c.fillRect(0,0,64,64);
+  var seed=20260906;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  for(var i=0;i<220;i++){
+    var x=rnd()*64, y=rnd()*64, r=1+rnd()*2.4;
+    c.fillStyle = rnd()>0.5 ? 'rgba(58,110,66,.75)' : 'rgba(36,74,45,.7)';
+    c.beginPath(); c.arc(x,y,r,0,6.2832); c.fill();
+  }
+  for(var j=0;j<10;j++){
+    c.strokeStyle='rgba(30,60,38,.35)'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(rnd()*64,0); c.lineTo(rnd()*64,64); c.stroke();
+  }
+  return ctx.createPattern(t,'repeat');
+})();
+
+/* 轮胎痕离屏画布（世界坐标，累积绘制） */
+var markCv = document.createElement('canvas');
+markCv.width  = Math.ceil(BB.x1-BB.x0);
+markCv.height = Math.ceil(BB.y1-BB.y0);
+var mkc = markCv.getContext('2d');
+function markPt(x,y){ return [x-BB.x0, y-BB.y0]; }
+
+/* --------------------------- 车辆与比赛状态 --------------------------- */
+var PLAYERS = 1;              // 1 单人 / 2 双人分屏
+var PAUSED  = false;
+var RACE    = {state:'menu', cd:0, goT:0, over:false, winner:-1};
+var cars = [];
+var HUD = [];                 // 每位玩家的 DOM 引用
+
+function mkCar(idx, cfg){
+  return {
+    idx:idx, name:cfg.name, tag:cfg.tag,
+    colA:cfg.colA, colB:cfg.colB, colC:cfg.colC, colMini:cfg.colMini,
+    x:0,y:0,a:0,vx:0,vy:0,angVel:0,
+    cam:{x:0,y:0},
+    inn:{up:0,down:0,left:0,right:0,hb:0,nos:0},
+    S:{
+      lap:1, lapTime:0, best:0, total:0, drift:0, driftTick:0,
+      offRoad:false, drifting:false, wrongWay:false, seg:0, progress:0, prevProg:0,
+      halfPassed:false, finished:false, finishT:0, pos:1,
+      farT:0, farAway:false, deep:false
+    },
+    nos:NOS_MAX, nosOn:false, nosFx:0,
+    shake:0, parts:[], lastMark:null, msgT:0
+  };
+}
+
+var CFG = [
+  {name:'P1', tag:'#ff8a70', colA:'#ff7a59', colB:'#e94f3d', colC:'#b93a2c', colMini:'#ff6b4a'},
+  {name:'P2', tag:'#8fd0ff', colA:'#59b4ff', colB:'#2f86e8', colC:'#1d5fb0', colMini:'#3aa0ff'}
+];
+
+function buildCars(n){
+  cars.length = 0;
+  for(var i=0;i<n;i++) cars.push(mkCar(i, CFG[i]));
+}
+
+function placeAt(c, idx, lateral){
+  var p=TRACK[((idx%N)+N)%N], nr=NOR[((idx%N)+N)%N], t=TAN[((idx%N)+N)%N];
+  c.x = p[0] + nr[0]*(lateral||0);
+  c.y = p[1] + nr[1]*(lateral||0);
+  c.a = Math.atan2(t[1], t[0]);
+  c.vx=c.vy=0; c.angVel=0;
+  c.S.seg = ((idx%N)+N)%N;
+  c.cam.x=c.x; c.cam.y=c.y;
+  c.lastMark=null;
+}
+function resetCar(c, idx, lateral){
+  c.parts.length = 0;
+  c.S.lap=1; c.S.best=0; c.S.total=0; c.S.drift=0; c.S.driftTick=0; c.S.lapTime=0;
+  c.S.halfPassed=false; c.S.prevProg=0; c.S.farAway=false; c.S.deep=false; c.S.farT=0;
+  c.S.finished=false; c.S.finishT=0; c.S.wrongWay=false; c.S.offRoad=false; c.S.drifting=false;
+  c.nos=NOS_MAX; c.nosOn=false; c.nosFx=0; c.shake=0;
+  placeAt(c, idx||0, lateral||0);
+}
+function backToTrack(c){
+  var i = nearestIdx(c.x, c.y, -1, 0);
+  placeAt(c, i, 0);
+  c.parts.length=0; c.S.farT=0; c.S.farAway=false;
+}
+
+/* 最近中线点（局部搜索，O(1)） */
+function nearestIdx(x,y,hint,span){
+  var best=-1, bd=1e18, i, d, p;
+  if(hint==null || hint<0){
+    for(i=0;i<N;i++){ p=TRACK[i]; d=(p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y); if(d<bd){bd=d;best=i;} }
+    return best;
+  }
+  var sp = span||34;
+  for(var k=-sp;k<=sp;k++){
+    i = ((hint+k)%N+N)%N;
+    p = TRACK[i];
+    d = (p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y);
+    if(d<bd){ bd=d; best=i; }
+  }
+  return best;
+}
+
+/* ------------------------------ 输入 ------------------------------ */
+var KEY1 = {KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',Space:'hb',ShiftLeft:'nos',KeyN:'nos'};
+var KEY2 = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
+            Slash:'hb',ShiftRight:'nos',Numpad0:'nos'};
+var KEY1_SOLO = {KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',Space:'hb',ShiftLeft:'nos',KeyN:'nos',
+            ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
+            Slash:'hb',ShiftRight:'nos',Numpad0:'nos',NumpadDecimal:'hb'};
+function keyMaps(){
+  if(PLAYERS===1) return [KEY1_SOLO];
+  return [KEY1, KEY2];
+}
+window.addEventListener('keydown', function(e){
+  var ms = keyMaps(), hit=false;
+  for(var i=0;i<ms.length && i<cars.length;i++){
+    var k = ms[i][e.code];
+    if(k){ cars[i].inn[k]=1; hit=true; }
+  }
+  if(hit) e.preventDefault();
+  if(e.code==='KeyR'){ restartRace(); e.preventDefault(); }
+  if(e.code==='KeyP'){ if(RACE.state==='go'){ PAUSED=!PAUSED; } e.preventDefault(); }
+  if(e.code==='KeyM'){ openMenu(); e.preventDefault(); }
+  if(e.code==='Digit1' && RACE.state==='menu'){ startRace(1); }
+  if(e.code==='Digit2' && RACE.state==='menu'){ startRace(2); }
+}, {passive:false});
+window.addEventListener('keyup', function(e){
+  var ms = keyMaps(), hit=false;
+  for(var i=0;i<ms.length && i<cars.length;i++){
+    var k = ms[i][e.code];
+    if(k){ cars[i].inn[k]=0; hit=true; }
+  }
+  if(hit) e.preventDefault();
+}, {passive:false});
+window.addEventListener('blur', function(){
+  for(var i=0;i<cars.length;i++){
+    var n=cars[i].inn; n.up=n.down=n.left=n.right=n.hb=n.nos=0;
+  }
+});
+
+/* 触屏（手机 / 平板，单人与双人分屏通用） */
+(function(){
+  var groups = document.querySelectorAll('#touch .tgroup');
+  for(var gi=0; gi<groups.length; gi++){
+    (function(g){
+      var player = parseInt(g.getAttribute('data-p'),10) || 0;
+      var btns = g.querySelectorAll('.tb');
+      for(var bi=0; bi<btns.length; bi++){
+        (function(el){
+          var key = el.getAttribute('data-k');
+          if(!key) return;
+          function on(e){
+            if(player >= PLAYERS || !cars[player]) return;
+            cars[player].inn[key] = 1;
+            el.classList.add('act');
+            e.preventDefault();
+          }
+          function off(e){
+            if(!cars[player]) return;
+            cars[player].inn[key] = 0;
+            el.classList.remove('act');
+            e.preventDefault();
+          }
+          el.addEventListener('touchstart', on, {passive:false});
+          el.addEventListener('touchend',   off, {passive:false});
+          el.addEventListener('touchcancel',off, {passive:false});
+          // 桌面调试触屏布局时也能用鼠标驱动
+          el.addEventListener('mousedown', on);
+          el.addEventListener('mouseup',   off);
+          el.addEventListener('mouseleave',off);
+        })(btns[bi]);
+      }
+    })(groups[gi]);
+  }
+})();
+
+/* 触屏控制条：暂停 / 重开 / 菜单 */
+E('tcPause').addEventListener('click', function(){ if(RACE.state==='go') PAUSED=!PAUSED; });
+E('tcRestart').addEventListener('click', function(){ restartRace(); });
+E('tcMenu').addEventListener('click', function(){ openMenu(); });
+
+/* ------------------------------ 物理 ------------------------------ */
+function updateCar(c, dt){
+  var S=c.S, inn=c.inn;
+  if(S.finished){                       // 完赛后滑行停住
+    c.vx -= c.vx*Math.min(1,1.6*dt); c.vy -= c.vy*Math.min(1,1.6*dt);
+    c.x += c.vx*dt; c.y += c.vy*dt;
+    stepParts(c,dt); return;
+  }
+  S.lapTime += dt;                      // 用物理时间计时：暂停不走表
+
+  /* --- 氮气 --- */
+  var wantNos = !!inn.nos && c.nos > NOS_MIN_USE;
+  c.nosOn = wantNos;
+  if(c.nosOn){
+    c.nos = Math.max(0, c.nos - NOS_BURN*dt);
+    if(c.nos<=0) c.nosOn=false;
+    c.shake = Math.max(c.shake, 0.35);
+  } else {
+    var regen = S.drifting ? NOS_DRIFT : (S.offRoad ? 0 : NOS_PASSIVE);
+    c.nos = Math.min(NOS_MAX, c.nos + regen*dt);
+  }
+  c.nosFx += ((c.nosOn?1:0) - c.nosFx) * Math.min(1, 8*dt);
+
+  /* --- 表面判定 --- */
+  var i0 = nearestIdx(c.x, c.y, S.seg, 34);
+  S.seg = i0;
+  var cp = TRACK[i0];
+  var distC = Math.hypot(c.x-cp[0], c.y-cp[1]);
+  S.offRoad = distC > HALF_W;
+  var deep  = distC > HALF_W + 110;   // 深草区：几乎跑不动
+  var far   = distC > HALF_W + 210;
+
+  /* --- 车体系分解 --- */
+  var cos=Math.cos(c.a), sin=Math.sin(c.a);
+  var vf =  c.vx*cos + c.vy*sin;     // 前向速度
+  var vs = -c.vx*sin + c.vy*cos;     // 侧向速度（打滑量）
+
+  /* --- 油门 / 刹车 / 倒车 --- */
+  var topSpeed = c.nosOn ? MAX_SPEED*NOS_MUL : MAX_SPEED;
+  if(inn.up){
+    var a = ACCEL + (c.nosOn?NOS_ACCEL:0);
+    vf += a * Math.max(0.06, 1 - Math.max(0,vf)/topSpeed) * dt;
+  }
+  if(inn.down){
+    if(vf > 8)      vf -= BRAKE*dt;
+    else            vf -= REV_ACCEL*(1 - Math.max(0,-vf)/MAX_REV)*dt;
+  }
+  // 阻力（草地更粘）
+  var drag = S.offRoad ? (DRAG_ROAD + DRAG_GRASS) : DRAG_ROAD;
+  vf -= vf*drag*dt;
+  if(!inn.up && !inn.down && Math.abs(vf)<3) vf=0;
+  // 限速（草地 / 深草）
+  if(S.offRoad){
+    var cap = deep ? 95 : GRASS_CAP;
+    if(vf > cap) vf = cap + (vf-cap)*Math.exp(-(deep?6:4)*dt);
+  }
+  if(vf >  topSpeed) vf = topSpeed;
+  if(vf < -MAX_REV ) vf = -MAX_REV;
+
+  /* --- 转向 --- */
+  var steer = (inn.right?1:0) - (inn.left?1:0);
+  var sf = Math.min(1, Math.abs(vf)/190);                       // 太慢转不动
+  var hs = 1 - 0.45*Math.min(1, Math.abs(vf)/MAX_SPEED);        // 高速时转向收敛
+  var dirSign = vf < -6 ? -1 : 1;
+  var driftIn = !!inn.hb && Math.abs(vf) > 55;
+  var boost = driftIn ? 1.4 : 1;
+  var targetAng = steer * TURN_RATE * sf * hs * dirSign * boost * (S.offRoad?0.72:1);
+  c.angVel += (targetAng - c.angVel) * Math.min(1, 11*dt);
+  c.a += c.angVel*dt;
+
+  /* --- 侧向抓地 / 漂移 --- */
+  var grip = S.offRoad ? GRIP_GRASS : GRIP_ROAD;
+  if(driftIn) grip = GRIP_DRIFT;
+  else if(Math.abs(vs) > 70 && Math.abs(vf) > 110) grip = 3.0;
+  vs -= vs * Math.min(1, grip*dt);
+  if(Math.abs(vs) < 1.2) vs = 0;
+
+  /* --- 合成并位移 --- */
+  c.vx = vf*cos - vs*sin;
+  c.vy = vf*sin + vs*cos;
+  c.x += c.vx*dt;
+  c.y += c.vy*dt;
+
+  /* --- 漂移状态 & 烟雾 & 车辙 --- */
+  var spd = Math.hypot(c.vx, c.vy);
+  S.drifting = spd > 100 && Math.abs(vs) > 45;
+  if(S.drifting || (driftIn && spd > 70)){
+    emitSmoke(c, vs, spd);
+    drawMarks(c);
+    S.driftTick += dt;
+    S.drift += Math.round(spd*dt*0.5);
+  } else {
+    S.driftTick = 0;
+  }
+  if(S.offRoad && spd > 60) emitSmoke(c, vs*0.4, spd*0.5, true);
+  if(c.nosOn) emitFlame(c);
+
+  /* --- 相机（前瞻 + 平滑） --- */
+  var lookX = c.x + c.vx*0.28, lookY = c.y + c.vy*0.28;
+  var lerp = 1 - Math.pow(0.0016, dt);
+  c.cam.x += (lookX-c.cam.x)*lerp;
+  c.cam.y += (lookY-c.cam.y)*lerp;
+
+  /* --- 圈数判定（需经过中点，防倒车刷圈） --- */
+  var prog = i0/N;
+  if(prog > 0.40 && prog < 0.62) S.halfPassed = true;
+  if(S.prevProg > 0.85 && prog < 0.15 && S.halfPassed){
+    S.halfPassed = false;
+    onLap(c);
+  }
+  if(S.prevProg < 0.15 && prog > 0.85){ S.halfPassed = false; }
+  S.prevProg = prog;
+  S.progress = prog;
+
+  /* --- 逆向 / 出界过远 --- */
+  var tg = TAN[i0];
+  S.wrongWay = spd > 55 && (c.vx*tg[0] + c.vy*tg[1]) < -20;
+  S.farAway = far; S.deep = deep;
+  if(far){
+    S.farT += dt;
+    if(S.farT > 3) backToTrack(c);        // 保险：自动回位，避免卡死
+  } else S.farT = 0;
+
+  stepParts(c, dt);
+  if(c.shake>0) c.shake = Math.max(0, c.shake - dt*3);
+}
+
+/* 车与车的轻碰撞（弹开，不做复杂刚体） */
+function carCollide(){
+  for(var i=0;i<cars.length;i++){
+    for(var j=i+1;j<cars.length;j++){
+      var a=cars[i], b=cars[j];
+      if(a.S.finished || b.S.finished) continue;
+      var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+      var nx, ny;
+      var min=CAR_L*0.92;
+      if(d < 0.001){                            // 完全重合：沿 P1 车头方向推开
+        nx = Math.cos(a.a); ny = Math.sin(a.a); d = 0.001;
+      } else { nx = dx/d; ny = dy/d; }
+      if(d >= min) continue;
+      var pen=(min-d)*0.5;
+      a.x-=nx*pen; a.y-=ny*pen; b.x+=nx*pen; b.y+=ny*pen;
+      var av=a.vx*nx+a.vy*ny, bv=b.vx*nx+b.vy*ny;
+      if(av>bv){
+        var imp=(av-bv)*0.55;
+        a.vx-=nx*imp; a.vy-=ny*imp;
+        b.vx+=nx*imp; b.vy+=ny*imp;
+        a.shake=Math.max(a.shake,0.5); b.shake=Math.max(b.shake,0.5);
+      }
+    }
+  }
+}
+
+function stepAll(dt){
+  for(var i=0;i<cars.length;i++) updateCar(cars[i], dt);
+  if(cars.length>1) carCollide();
+  // 名次
+  var order = cars.slice().sort(function(p,q){ return progOf(q)-progOf(p); });
+  for(var k=0;k<order.length;k++) order[k].S.pos = k+1;
+}
+function progOf(c){ return (c.S.lap-1)*1 + c.S.progress; }
+
+function onLap(c){
+  var t = c.S.lapTime;
+  c.S.total += t;
+  if(c.S.best===0 || t < c.S.best) c.S.best = t;
+  if(c.S.lap >= TOTAL_LAPS){
+    c.S.finished = true;
+    c.S.finishT = c.S.total;
+    c.S.lap = TOTAL_LAPS;
+    if(PLAYERS===1) endRaceSolo(c);
+    else endRaceMulti(c);
+  } else {
+    c.S.lap++;
+    c.S.lapTime = 0;
+  }
+}
+
+/* --------------------------- 特效：烟雾 / 火焰 / 车辙 --------------------------- */
+function emitSmoke(c, vs, spd, dust){
+  if(c.parts.length > 240) return;
+  var cos=Math.cos(c.a), sin=Math.sin(c.a);
+  var bx = c.x - cos*CAR_L*0.34, by = c.y - sin*CAR_L*0.34;
+  var rx = -sin, ry = cos;
+  for(var s=-1;s<=1;s+=2){
+    var px = bx + rx*s*CAR_W*0.42, py = by + ry*s*CAR_W*0.42;
+    c.parts.push({
+      x:px + (Math.random()-0.5)*4, y:py + (Math.random()-0.5)*4,
+      vx: -c.vx*0.06 + rx*s*(20+Math.random()*26) + (Math.random()-0.5)*20,
+      vy: -c.vy*0.06 + ry*s*(20+Math.random()*26) + (Math.random()-0.5)*20,
+      r: dust?3:5, life: dust?0.5:0.75, max: dust?0.5:0.75,
+      kind: dust?'dust':'smoke'
+    });
+  }
+}
+function emitFlame(c){
+  if(c.parts.length > 300) return;
+  var cos=Math.cos(c.a), sin=Math.sin(c.a);
+  var bx = c.x - cos*CAR_L*0.52, by = c.y - sin*CAR_L*0.52;
+  for(var s=-1;s<=1;s+=2){
+    var px = bx + (-sin)*s*CAR_W*0.26, py = by + (cos)*s*CAR_W*0.26;
+    c.parts.push({
+      x:px, y:py,
+      vx: -cos*(120+Math.random()*90) + (Math.random()-0.5)*40,
+      vy: -sin*(120+Math.random()*90) + (Math.random()-0.5)*40,
+      r: 3+Math.random()*2.6, life:0.26, max:0.26, kind:'flame'
+    });
+  }
+}
+function stepParts(c, dt){
+  for(var k=c.parts.length-1;k>=0;k--){
+    var p = c.parts[k];
+    p.life -= dt;
+    if(p.life<=0){ c.parts.splice(k,1); continue; }
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    p.vx *= 0.96; p.vy *= 0.96;
+    p.r += (p.kind==='flame'? 6:16)*dt;
+  }
+}
+function drawMarks(c){
+  var cos=Math.cos(c.a), sin=Math.sin(c.a);
+  var rx=-sin, ry=cos;
+  var bx = c.x - cos*CAR_L*0.34, by = c.y - sin*CAR_L*0.34;
+  for(var s=-1;s<=1;s+=2){
+    var px=bx + rx*s*CAR_W*0.42, py=by + ry*s*CAR_W*0.42;
+    var key = s>0?'a':'b';
+    var prev = c.lastMark ? c.lastMark[key] : null;
+    var p1 = markPt(px,py);
+    if(prev){
+      mkc.strokeStyle='rgba(18,18,20,.30)';
+      mkc.lineWidth=4.5; mkc.lineCap='round';
+      mkc.beginPath(); mkc.moveTo(prev[0],prev[1]); mkc.lineTo(p1[0],p1[1]); mkc.stroke();
+    }
+    if(!c.lastMark) c.lastMark={};
+    c.lastMark[key]=p1;
+  }
+}
+setInterval(function(){
+  for(var i=0;i<cars.length;i++) cars[i].lastMark=null;
+}, 120); // 断开过长的连线
+
+/* ------------------------------ 渲染 ------------------------------ */
+function rr(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y);
+  c.closePath();
+}
+function viewZoom(vw,vh){ return Math.max(0.5, Math.min(1.25, Math.min(vw/1280, vh/820))); }
+
+function render(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!cars.length) return;
+  if(PLAYERS===1){
+    renderView(cars[0], 0, 0, W, H);
+  } else {
+    var half = Math.floor(H/2);
+    renderView(cars[0], 0, 0, W, half);
+    renderView(cars[1], 0, half, W, H-half);
+    // 分隔线
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.fillStyle='rgba(120,200,255,.55)';
+    ctx.fillRect(0, half-1.5, W, 3);
+  }
+}
+
+function renderView(c, vx, vy, vw, vh){
+  var zoom = viewZoom(vw, vh) * (1 - 0.07*c.nosFx);
+  var hw = vw/(2*zoom), hh = vh/(2*zoom);
+  var vx0=c.cam.x-hw, vy0=c.cam.y-hh, vx1=c.cam.x+hw, vy1=c.cam.y+hh;
+
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(vx,vy,vw,vh); ctx.clip();
+  ctx.translate(vx, vy);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-c.cam.x + vw/(2*zoom), -c.cam.y + vh/(2*zoom));
+  if(c.shake>0){
+    ctx.translate((Math.random()-0.5)*c.shake*8, (Math.random()-0.5)*c.shake*8);
+  }
+
+  // 草地
+  ctx.fillStyle = grassPat || '#2f5d3a';
+  ctx.fillRect(vx0, vy0, hw*2, hh*2);
+
+  // 轮胎痕
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(markCv, BB.x0, BB.y0);
+  ctx.restore();
+
+  // 赛道主体
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.beginPath();
+  for(var i=0;i<=N;i++){
+    var p=TRACK[i%N];
+    if(i===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]);
+  }
+  ctx.closePath();
+  ctx.strokeStyle='#3c4147'; ctx.lineWidth=ROAD_W; ctx.stroke();
+  ctx.strokeStyle='#454b52'; ctx.lineWidth=ROAD_W-10; ctx.stroke();
+
+  // 中线虚线
+  ctx.save();
+  ctx.setLineDash([26,30]); ctx.lineWidth=3.5;
+  ctx.strokeStyle='rgba(255,255,255,.35)';
+  ctx.beginPath();
+  for(var j=0;j<=N;j++){ var q=TRACK[j%N]; if(j===0) ctx.moveTo(q[0],q[1]); else ctx.lineTo(q[0],q[1]); }
+  ctx.closePath(); ctx.stroke();
+  ctx.restore();
+
+  // 路缘石（红白，仅视野内）
+  ctx.lineWidth=9;
+  for(var k=0;k<N;k+=3){
+    var tp=TRACK[k];
+    if(tp[0]<vx0-40||tp[0]>vx1+40||tp[1]<vy0-40||tp[1]>vy1+40) continue;
+    var nr=NOR[k];
+    ctx.strokeStyle = (Math.floor(k/3)%2) ? '#e8e8ee' : '#e0554b';
+    for(var s=-1;s<=1;s+=2){
+      var ax=tp[0]+nr[0]*s*(HALF_W-4), ay=tp[1]+nr[1]*s*(HALF_W-4);
+      var tp2=TRACK[(k+2)%N], nr2=NOR[(k+2)%N];
+      var bx2=tp2[0]+nr2[0]*s*(HALF_W-4), by2=tp2[1]+nr2[1]*s*(HALF_W-4);
+      ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx2,by2); ctx.stroke();
+    }
+  }
+
+  // 起跑 / 终点线
+  drawStartLine();
+
+  // 粒子（所有车，分屏也能看到对手）
+  for(var ci=0; ci<cars.length; ci++){
+    var arr = cars[ci].parts;
+    for(var pi=0;pi<arr.length;pi++){
+      var pt=arr[pi];
+      var a = Math.max(0, pt.life/pt.max);
+      if(pt.kind==='flame'){
+        ctx.globalAlpha = a*0.85;
+        ctx.fillStyle = a>0.6 ? '#bff0ff' : (a>0.3 ? '#ffd166' : '#ff7a59');
+      } else if(pt.kind==='dust'){
+        ctx.globalAlpha = a*0.30; ctx.fillStyle = '#8a7a55';
+      } else {
+        ctx.globalAlpha = a*0.34; ctx.fillStyle = '#dfe8e6';
+      }
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // 赛车（全部）
+  for(var di=0; di<cars.length; di++) drawCar(cars[di], zoom);
+
+  ctx.restore();
+
+  // 氮气速度线（屏幕空间，位于该视口内）
+  if(c.nosFx > 0.04) drawNosFx(c, vx, vy, vw, vh);
+
+  drawMini();
+}
+
+function drawNosFx(c, vx, vy, vw, vh){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(vx,vy,vw,vh); ctx.clip();
+  ctx.translate(vx+vw/2, vy+vh/2);
+  var cx=0, cy=0, R=Math.min(vw,vh)*0.34, L=Math.min(vw,vh)*0.42;
+  ctx.globalAlpha = 0.30*c.nosFx;
+  ctx.strokeStyle = '#bfe9ff'; ctx.lineWidth=2; ctx.lineCap='round';
+  for(var i=0;i<16;i++){
+    var ang = (i/16)*6.2832 + (performance.now()*0.004)%6.2832;
+    var ca=Math.cos(ang), sa=Math.sin(ang);
+    ctx.beginPath();
+    ctx.moveTo(cx+ca*R, cy+sa*R);
+    ctx.lineTo(cx+ca*(R+L*0.7), cy+sa*(R+L*0.7));
+    ctx.stroke();
+  }
+  // 边缘暖光
+  ctx.globalAlpha = 0.16*c.nosFx;
+  var g = ctx.createRadialGradient(0,0,Math.min(vw,vh)*0.25, 0,0, Math.max(vw,vh)*0.62);
+  g.addColorStop(0,'rgba(255,180,90,0)'); g.addColorStop(1,'rgba(255,170,80,1)');
+  ctx.fillStyle=g; ctx.fillRect(-vw/2,-vh/2,vw,vh);
+  ctx.restore();
+  ctx.globalAlpha=1;
+}
+
+function drawStartLine(){
+  var i=START_I, p=TRACK[i], t=TAN[i];
+  ctx.save();
+  ctx.translate(p[0], p[1]);
+  ctx.rotate(Math.atan2(t[1], t[0]));
+  var cols=10, rows=2, cw=ROAD_W/cols, ch=9;
+  for(var r=0;r<rows;r++){
+    for(var c2=0;c2<cols;c2++){
+      ctx.fillStyle = ((r+c2)%2) ? '#f2f2f2' : '#1b1f22';
+      ctx.fillRect(-ch*rows/2 + r*ch, -ROAD_W/2 + c2*cw, ch, cw);
+    }
+  }
+  ctx.restore();
+}
+
+function drawCar(c, zoom){
+  var S=c.S, inn=c.inn;
+  var cos=Math.cos(c.a), sin=Math.sin(c.a);
+  var vf = c.vx*cos + c.vy*sin;
+  var vs = -c.vx*sin + c.vy*cos;
+  var slip = Math.max(-1, Math.min(1, vs/190));
+  var shear = -slip*0.30;                     // 车身倾斜（斜切）
+
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.a);
+
+  // 阴影（随侧滑偏移）
+  ctx.save();
+  ctx.transform(1,0,shear,1,0,0);
+  ctx.translate(-4 - slip*3, 5 + Math.abs(slip)*2);
+  ctx.fillStyle='rgba(0,0,0,.38)';
+  rr(ctx, -CAR_L/2, -CAR_W/2, CAR_L, CAR_W, 6); ctx.fill();
+  ctx.restore();
+
+  ctx.transform(1,0,shear,1,0,0);
+
+  // 车轮
+  var wa = ((inn.right?1:0)-(inn.left?1:0)) * 0.42;
+  ctx.fillStyle='#14171a';
+  var wheels = [[CAR_L*0.28,-CAR_W/2-1.5,wa],[CAR_L*0.28,CAR_W/2-1.5,wa],
+                [-CAR_L*0.30,-CAR_W/2-1.5,0],[-CAR_L*0.30,CAR_W/2-1.5,0]];
+  for(var wi=0;wi<wheels.length;wi++){
+    var wl=wheels[wi];
+    ctx.save(); ctx.translate(wl[0], wl[1]); ctx.rotate(wl[2]);
+    rr(ctx,-6,-2.6,12,5.2,2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 车身
+  var g = ctx.createLinearGradient(0,-CAR_W/2,0,CAR_W/2);
+  g.addColorStop(0,c.colA); g.addColorStop(0.5,c.colB); g.addColorStop(1,c.colC);
+  ctx.fillStyle=g;
+  rr(ctx, -CAR_L/2, -CAR_W/2, CAR_L, CAR_W, 6); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=1.4; ctx.stroke();
+
+  // 引擎盖高光 + 座舱
+  ctx.fillStyle='rgba(255,255,255,.16)';
+  rr(ctx, -CAR_L/2+5, -CAR_W/2+3, CAR_L*0.34, CAR_W-6, 3); ctx.fill();
+  ctx.fillStyle='#232c33';
+  rr(ctx, -CAR_L*0.10, -CAR_W/2+3.2, CAR_L*0.34, CAR_W-6.4, 3); ctx.fill();
+  ctx.fillStyle='rgba(160,220,240,.55)';
+  rr(ctx, -CAR_L*0.06 - slip*1.6, -CAR_W/2+4.6, CAR_L*0.20, CAR_W-9.2, 2); ctx.fill();
+
+  // 车头灯
+  ctx.fillStyle='#ffe9a8';
+  ctx.fillRect(CAR_L/2-3, -CAR_W/2+3, 3, 3.2);
+  ctx.fillRect(CAR_L/2-3,  CAR_W/2-6.2, 3, 3.2);
+  // 刹车灯
+  if(inn.down){
+    ctx.fillStyle='#ff3b30';
+    ctx.fillRect(-CAR_L/2, -CAR_W/2+3, 2.4, 3.4);
+    ctx.fillRect(-CAR_L/2,  CAR_W/2-6.4, 2.4, 3.4);
+  }
+  // 氮气尾焰灯
+  if(c.nosOn){
+    ctx.fillStyle='rgba(190,240,255,.95)';
+    ctx.fillRect(-CAR_L/2-1.5, -CAR_W/2+4, 3, 3);
+    ctx.fillRect(-CAR_L/2-1.5,  CAR_W/2-7, 3, 3);
+  }
+  ctx.restore();
+
+  // 漂移火花（后轮）
+  if(S.drifting && Math.abs(vf)>90){
+    ctx.save();
+    ctx.globalAlpha=0.5; ctx.fillStyle='#ffd166';
+    for(var s2=-1;s2<=1;s2+=2){
+      var bx=c.x - cos*CAR_L*0.34 + (-sin)*s2*CAR_W*0.42;
+      var by=c.y - sin*CAR_L*0.34 + ( cos)*s2*CAR_W*0.42;
+      ctx.beginPath(); ctx.arc(bx, by, 1.6+Math.random()*1.6, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 分屏时头顶标 P1 / P2（保持屏幕字号，不随缩放变小）
+  if(PLAYERS>1){
+    ctx.save();
+    ctx.translate(c.x, c.y - CAR_L*0.95);
+    ctx.font='700 15px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(6,12,14,.62)';
+    var tw = 34;
+    rr(ctx, -tw/2, -11, tw, 21, 7); ctx.fill();
+    ctx.fillStyle = c.tag;
+    ctx.fillText(c.name, 0, 0);
+    ctx.restore();
+  }
+}
+
+function drawMini(){
+  var w=mini.width, h=mini.height;
+  mctx.clearRect(0,0,w,h);
+  var sx=(w-24)/(BB.x1-BB.x0), sy=(h-24)/(BB.y1-BB.y0);
+  var s=Math.min(sx,sy);
+  var ox=(w-(BB.x1-BB.x0)*s)/2 - BB.x0*s;
+  var oy=(h-(BB.y1-BB.y0)*s)/2 - BB.y0*s;
+  mctx.save();
+  mctx.translate(ox,oy); mctx.scale(s,s);
+  mctx.lineJoin=mctx.lineCap='round';
+  mctx.beginPath();
+  for(var i=0;i<=N;i++){ var p=TRACK[i%N]; if(i===0)mctx.moveTo(p[0],p[1]); else mctx.lineTo(p[0],p[1]); }
+  mctx.closePath();
+  mctx.strokeStyle='rgba(255,255,255,.22)'; mctx.lineWidth=90; mctx.stroke();
+  mctx.strokeStyle='#4cc2a3'; mctx.lineWidth=8; mctx.stroke();
+  // 起跑线
+  var sp=TRACK[START_I];
+  mctx.fillStyle='#ffd166';
+  mctx.beginPath(); mctx.arc(sp[0],sp[1],26,0,6.2832); mctx.fill();
+  // 所有车
+  for(var ci=0; ci<cars.length; ci++){
+    var c=cars[ci];
+    mctx.save();
+    mctx.translate(c.x,c.y); mctx.rotate(c.a);
+    mctx.fillStyle=c.colMini;
+    mctx.fillRect(-70,-34,140,68);
+    mctx.fillStyle='#fff';
+    mctx.fillRect(40,-30,16,60);
+    mctx.restore();
+  }
+  mctx.restore();
+}
+
+/* ------------------------------ HUD ------------------------------ */
+function buildHUD(){
+  HUD.length=0;
+  for(var i=0;i<2;i++){
+    HUD.push({
+      lap:E('lapV'+i), pos:E('posV'+i), time:E('timeV'+i), best:E('bestV'+i),
+      drift:E('driftV'+i), spd:E('spd'+i), bar:E('barIn'+i), gear:E('gearV'+i),
+      surf:E('surfV'+i), nos:E('nosIn'+i), msg:E('msg'+i)
+    });
+  }
+}
+function setMsg(c, text, color){
+  var el = HUD[c.idx] && HUD[c.idx].msg;
+  if(!el) return;
+  if(el.textContent !== text) el.textContent = text;
+  el.style.color = color || '#ffd166';
+  el.classList.add('on'); c.msgT = 0.35;
+}
+function updateHUD(dt){
+  for(var i=0;i<cars.length;i++){
+    var c=cars[i], h=HUD[i]; if(!h) continue;
+    var S=c.S;
+    var spd = Math.hypot(c.vx, c.vy);
+    h.spd.textContent = Math.round(spd*KMH);
+    h.bar.style.width = Math.min(100, spd/(MAX_SPEED*NOS_MUL)*100) + '%';
+    h.lap.textContent = Math.min(S.lap,TOTAL_LAPS) + '/' + TOTAL_LAPS;
+    h.pos.textContent = S.pos + (PLAYERS>1 ? '/'+cars.length : '');
+    h.time.textContent = S.lapTime.toFixed(2);
+    h.best.textContent = S.best ? S.best.toFixed(2) : '--';
+    h.drift.textContent = S.drift;
+
+    var cos=Math.cos(c.a), sin=Math.sin(c.a);
+    var vf = c.vx*cos + c.vy*sin;
+    h.gear.textContent = vf < -6 ? 'R 倒车' : (spd<4 ? 'N' : 'D 前进');
+    h.surf.textContent = S.offRoad ? '草地（减速）' : '赛道';
+    h.surf.style.color = S.offRoad ? '#ff9f6b' : '#9fc9c0';
+
+    h.nos.style.width = Math.max(0, c.nos) + '%';
+    h.nos.className = 'nbarIn' + (c.nosOn ? ' burn' : (c.nos < 25 ? ' low' : ''));
+
+    c.msgT -= dt;
+    if(RACE.state==='count'){ /* 倒计时中不显示提示 */ h.msg.classList.remove('on'); }
+    else if(S.finished){ h.msg.classList.remove('on'); }
+    else if(S.farAway){ setMsg(c, '自动回位 ' + (3-S.farT).toFixed(1) + 's', '#ff8a7a'); }
+    else if(S.wrongWay){ setMsg(c, '⛔ 逆向行驶', '#ff6b6b'); }
+    else if(S.deep){ setMsg(c, '🐢 深草区 · 几乎跑不动', '#ff8a7a'); }
+    else if(S.offRoad){ setMsg(c, '⚠ 草地减速', '#ff9f6b'); }
+    else if(c.nosOn){ setMsg(c, '🚀 氮气全开！', '#7ee0ff'); }
+    else if(S.drifting){ setMsg(c, '🔥 漂移 ' + (S.driftTick>1.2?'爽!':'+分') + ' 回充氮气', '#4cc2a3'); }
+    else if(c.msgT<=0){ h.msg.classList.remove('on'); }
+  }
+}
+
+/* --------------------------- 倒计时 / 菜单 / 结算 --------------------------- */
+var elCd = E('cd'), elCdIn = E('cdIn'), elMenu = E('menu'),
+    elOver = E('over'), elOverT = E('overT'), elOverD = E('overD');
+var lastCdTxt = '';
+
+function showCd(txt, isGo){
+  if(txt === lastCdTxt) return;
+  lastCdTxt = txt;
+  elCdIn.textContent = txt;
+  elCdIn.className = isGo ? 'go pop' : 'pop';
+  // 重启 CSS 动画
+  void elCdIn.offsetWidth;
+  elCdIn.classList.add('pop');
+}
+function updateCd(){
+  if(RACE.state==='count'){
+    elCd.classList.add('on');
+    var r = RACE.cd;
+    showCd(r>2 ? '3' : (r>1 ? '2' : '1'), false);
+  } else if(RACE.goT>0){
+    elCd.classList.add('on');
+    showCd('GO!', true);
+  } else {
+    elCd.classList.remove('on');
+    lastCdTxt='';
+  }
+}
+function openMenu(){
+  RACE.state='menu'; RACE.over=false; RACE.winner=-1; PAUSED=false;
+  elMenu.classList.remove('off');
+  elOver.classList.remove('on');
+  elCd.classList.remove('on'); lastCdTxt='';
+  document.body.classList.remove('m2');
+  document.body.classList.remove('racing');
+}
+function startRace(mode){
+  PLAYERS = (mode===2) ? 2 : 1;
+  document.body.classList.toggle('m2', PLAYERS===2);
+  elMenu.classList.add('off');
+  elOver.classList.remove('on');
+  mkc.clearRect(0,0,markCv.width,markCv.height);
+  buildCars(PLAYERS);
+  // 起跑格：单人居中；双人并排（P1 稍前）
+  if(PLAYERS===1) resetCar(cars[0], START_I, 0);
+  else { resetCar(cars[0], (START_I+5)%N, -34); resetCar(cars[1], START_I, 34); }
+  for(var i=0;i<cars.length;i++){
+    cars[i].inn.up=cars[i].inn.down=cars[i].inn.left=cars[i].inn.right=cars[i].inn.hb=cars[i].inn.nos=0;
+    cars[i].S.pos = i+1;
+  }
+  PAUSED = false;
+  RACE.state='count'; RACE.cd=CD_TIME; RACE.goT=0; RACE.over=false; RACE.winner=-1;
+  lastCdTxt='';
+  elCd.classList.add('on');          // 立刻亮起，不等下一帧
+  document.body.classList.add('racing');
+  updateHelp();
+  resize();
+}
+function restartRace(){
+  if(RACE.state==='menu') return;
+  startRace(PLAYERS);
+}
+function endRaceSolo(c){
+  RACE.state='over'; RACE.over=true; RACE.winner=0;
+  elOverT.textContent = '🏁 完 赛 !';
+  elOverD.innerHTML = '总用时 <b>'+c.S.total.toFixed(2)+'</b> 秒<br>'+
+                      '最佳单圈 <b>'+c.S.best.toFixed(2)+'</b> 秒<br>'+
+                      '漂移得分 <b>'+c.S.drift+'</b>';
+  elOver.classList.add('on');
+}
+function endRaceMulti(c){
+  RACE.state='over'; RACE.over=true; RACE.winner=c.idx;
+  elOverT.textContent = '🏆 ' + c.name + ' 获胜！';
+  var html='';
+  for(var i=0;i<cars.length;i++){
+    var k=cars[i];
+    html += '<div class="rrow"><span>'+k.name+(k.idx===c.idx?' 🏆':'')+'</span><span>'+
+            (k.S.finished ? '完赛 '+k.S.total.toFixed(2)+'s' : ('第 '+k.S.lap+' 圈 · 未完成'))+
+            ' · 最佳 '+(k.S.best?k.S.best.toFixed(2):'--')+'s · 漂移 '+k.S.drift+'</span></div>';
+  }
+  elOverD.innerHTML = html;
+  elOver.classList.add('on');
+}
+
+function updateHelp(){
+  var h = E('help');
+  if(PLAYERS===1){
+    h.innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 驾驶 &nbsp; '+
+      '<kbd>空格</kbd> 漂移 &nbsp; <kbd>Shift</kbd>/<kbd>N</kbd> 氮气 &nbsp; '+
+      '<kbd>R</kbd> 重开 &nbsp; <kbd>P</kbd> 暂停 &nbsp; <kbd>M</kbd> 菜单 &nbsp; <span style="opacity:.6">'+VERSION+'</span>';
+  } else {
+    h.innerHTML = '<b style="color:#ff8a70">P1</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>空格</kbd>漂移 <kbd>左Shift</kbd>氮气 &nbsp;|&nbsp; '+
+      '<b style="color:#8fd0ff">P2</b> <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <kbd>/</kbd>漂移 <kbd>右Shift</kbd>氮气 &nbsp; '+
+      '<kbd>R</kbd> 重开 &nbsp; <kbd>P</kbd> 暂停 &nbsp; <kbd>M</kbd> 菜单 &nbsp; <span style="opacity:.6">'+VERSION+'</span>';
+  }
+  h.style.opacity='1';
+  setTimeout(function(){ h.style.opacity='0.28'; }, 9000);
+}
+
+E('btn1P').addEventListener('click', function(){ startRace(1); });
+E('btn2P').addEventListener('click', function(){ startRace(2); });
+E('over').addEventListener('click', function(){ restartRace(); });
+
+/* ------------------------------ 主循环 ------------------------------ */
+var last = 0, acc = 0, FIXED = 1/120;
+function frame(now){
+  if(!last) last = now;
+  var dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+
+  if(RACE.state==='count'){
+    RACE.cd -= dt;
+    if(RACE.cd <= 0){ RACE.state='go'; RACE.goT=GO_TIME; RACE.cd=0; }
+  } else if(RACE.state==='go'){
+    if(RACE.goT>0) RACE.goT = Math.max(0, RACE.goT-dt);
+  }
+  updateCd();
+
+  if(RACE.state==='go' && !PAUSED){
+    acc += dt;
+    var guard=0;
+    while(acc >= FIXED && guard++ < 20){ stepAll(FIXED); acc -= FIXED; }
+  } else {
+    acc = 0;
+    // 非比赛状态也让粒子自然消散
+    for(var i=0;i<cars.length;i++) stepParts(cars[i], dt);
+  }
+
+  if(cars.length) render();
+  if(cars.length) updateHUD(dt);
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------ 启动 ------------------------------ */
+/* 触屏设备检测：手机 / 平板（兼容只报 fine 的触屏本） */
+if(('ontouchstart' in window) || (navigator.maxTouchPoints>0) ||
+   (window.matchMedia && window.matchMedia('(pointer:coarse)').matches)){
+  document.body.classList.add('touch');
+}
+resize();
+buildHUD();
+buildCars(1);
+resetCar(cars[0], START_I, 0);
+updateHelp();
+openMenu();
+requestAnimationFrame(frame);
+
+/* 测试钩子（自动化验证用，不影响游玩） */
+function carState(c){
+  var spd=Math.hypot(c.vx,c.vy);
+  return {i:c.idx, x:c.x, y:c.y, a:c.a, spd:spd, kmh:Math.round(spd*KMH),
+    lap:c.S.lap, best:c.S.best, total:c.S.total, drift:c.S.drift, pos:c.S.pos,
+    offRoad:c.S.offRoad, drifting:c.S.drifting, wrongWay:c.S.wrongWay,
+    progress:c.S.progress, seg:c.S.seg, finished:c.S.finished,
+    nos:+c.nos.toFixed(1), nosOn:c.nosOn, parts:c.parts.length};
+}
+window.__race = {
+  version:VERSION,
+  start:function(m){ startRace(m||1); },
+  menu:openMenu,
+  skipCd:function(){ RACE.cd=0; RACE.state='go'; RACE.goT=0; elCd.classList.remove('on'); },
+  state:function(){
+    return {mode:PLAYERS, race:RACE.state, cd:+RACE.cd.toFixed(2), goT:+RACE.goT.toFixed(2),
+      paused:PAUSED, over:RACE.over, winner:RACE.winner,
+      cars:cars.map(carState), partsTotal:cars.reduce(function(s,c){return s+c.parts.length;},0)};
+  },
+  car:function(i){ return carState(cars[i]); },
+  count:function(){ return cars.length; },
+  setInput:function(i,o){
+    var c=cars[i]; if(!c) return;
+    for(var k in o){ if(k in c.inn) c.inn[k]=o[k]?1:0; }
+  },
+  step:function(dt,n){                        // 确定性手动推进（不受暂停/状态影响）
+    var was=RACE.state; RACE.state='go';
+    for(var i=0;i<(n||1);i++) stepAll(dt||1/120);
+    RACE.state=was;
+  },
+  place:function(i,idx,lat){ placeAt(cars[i], idx, lat||0); },
+  reset:function(){ for(var i=0;i<cars.length;i++) resetCar(cars[i], START_I, 0); },
+  setPaused:function(v){ PAUSED=!!v; },
+  clearMarks:function(){ mkc.clearRect(0,0,markCv.width,markCv.height); },
+  track:function(){ return {N:N, w:ROAD_W, laps:TOTAL_LAPS}; },
+  pt:function(i){ return TRACK[((i%N)+N)%N]; },
+  setNos:function(i,v){ cars[i].nos=v; },
+  setVel:function(i,vf,vs){
+    var c=cars[i], cos=Math.cos(c.a), sin=Math.sin(c.a);
+    c.vx=(vf||0)*cos-(vs||0)*sin; c.vy=(vf||0)*sin+(vs||0)*cos;
+  },
+  distToCenter:function(i){
+    var c=cars[i];
+    var p=TRACK[nearestIdx(c.x,c.y,c.S.seg,34)];
+    return Math.hypot(c.x-p[0], c.y-p[1]);
+  },
+  dbg:function(i){
+    var c=cars[i], cos=Math.cos(c.a), sin=Math.sin(c.a);
+    return {vf:+(c.vx*cos+c.vy*sin).toFixed(1), vs:+(-c.vx*sin+c.vy*cos).toFixed(1),
+      angVel:+c.angVel.toFixed(3), inn:JSON.stringify(c.inn), off:c.S.offRoad,
+      nos:+c.nos.toFixed(1), nosOn:c.nosOn, dist:Math.round(this.distToCenter(i)), seg:c.S.seg};
+  }
+};
+})();
+</script>
+</body>
+</html>
