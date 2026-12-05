@@ -1,0 +1,732 @@
+/* ==========================================================
+   小食光 · 菜谱页面样式
+   配色：奶油底色 + 鼠尾草绿 + 浅陶土色，柔和清爽
+   ========================================================== */
+
+:root {
+  --bg: #f8f4ec;
+  --surface: #fffdf8;
+  --ink: #2f3a32;
+  --body: #556257;
+  --muted: #7b877d;
+  --sage: #6f8f78;
+  --sage-deep: #4f6d58;
+  --sage-soft: #e9f0e7;
+  --line: #e6ddcf;
+  --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+/* ---------- 基础 ---------- */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--body);
+  line-height: 1.75;
+  background:
+    radial-gradient(1100px 560px at 88% -8%, #eaf1e4 0%, transparent 60%),
+    radial-gradient(900px 520px at -12% 18%, #f7ecdc 0%, transparent 55%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
+.container {
+  width: min(100% - 48px, 1080px);
+  margin-inline: auto;
+}
+
+/* ---------- 页头 ---------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100% - 48px, 1080px);
+  margin-inline: auto;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(248, 244, 236, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.brand-name {
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.brand-name::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--sage);
+  vertical-align: 0.2em;
+}
+
+.brand-sub {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-size: 0.76rem;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+.header-note {
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+/* ---------- 主体布局 ---------- */
+
+.recipe {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 72px);
+  padding-top: clamp(40px, 6vw, 76px);
+}
+
+/* ---------- 菜品图片 ---------- */
+
+.recipe-media {
+  position: sticky;
+  top: 104px;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 24px;
+  box-shadow: 0 30px 60px -34px rgba(63, 84, 66, 0.5);
+}
+
+.recipe-media img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.recipe-media:hover img {
+  transform: scale(1.025);
+}
+
+.badge {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.92);
+  color: var(--sage-deep);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ---------- 标题区 ---------- */
+
+.kicker {
+  margin-bottom: 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--sage-deep);
+}
+
+.recipe-content h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 4.5vw, 3rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.intro {
+  max-width: 54ch;
+  margin-top: 18px;
+  font-size: 0.97rem;
+  line-height: 1.95;
+}
+
+/* ---------- 基础信息 ---------- */
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 28px;
+  padding: 18px 8px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px -26px rgba(63, 84, 66, 0.4);
+}
+
+.meta li {
+  text-align: center;
+  padding-inline: 8px;
+}
+
+.meta li + li {
+  border-left: 1px solid var(--line);
+}
+
+.meta-value {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.meta-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+/* ---------- 小节标题 ---------- */
+
+.section {
+  margin-top: 44px;
+}
+
+.section h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-family: var(--serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.section h2::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--sage);
+}
+
+/* ---------- 食材清单 ---------- */
+
+.ingredients {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+  list-style: none;
+}
+
+.ingredient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.ingredient:hover {
+  background: var(--sage-soft);
+}
+
+.ingredient input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #b9c6b9;
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ingredient input::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) scale(0);
+  transition: transform 0.15s ease;
+}
+
+.ingredient input:checked {
+  background: var(--sage);
+  border-color: var(--sage);
+}
+
+.ingredient input:checked::after {
+  transform: rotate(-45deg) scale(1);
+}
+
+.ingredient input:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 3px;
+}
+
+.ingredient-name {
+  transition: color 0.2s ease;
+}
+
+.ingredient-amount {
+  margin-left: auto;
+  font-size: 0.88rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ingredient:has(input:checked) .ingredient-name {
+  color: #a3aea4;
+  text-decoration: line-through;
+  text-decoration-color: rgba(163, 174, 164, 0.75);
+}
+
+.ingredient:has(input:checked) .ingredient-amount {
+  color: #b4bdb5;
+}
+
+/* ---------- 制作步骤 ---------- */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding-left: 58px;
+  font-size: 0.96rem;
+  line-height: 1.9;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.steps strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- 小贴士 ---------- */
+
+.tip {
+  margin-top: 40px;
+  padding: 22px 26px;
+  background: linear-gradient(135deg, #edf3e9 0%, #f8f1e5 100%);
+  border: 1px solid #e0e8db;
+  border-radius: 16px;
+}
+
+.tip h3 {
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--sage-deep);
+}
+
+.tip p {
+  font-size: 0.92rem;
+  line-height: 1.85;
+}
+
+/* ---------- 菜谱页导航 ---------- */
+
+.header-link {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sage-deep);
+  transition: background-color 0.2s ease;
+}
+
+.header-link:hover {
+  background: var(--sage-soft);
+}
+
+.recipe-back {
+  margin-top: 36px;
+}
+
+.pill-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.pill-link:hover {
+  background: #dce9db;
+  transform: translateY(-1px);
+}
+
+/* ---------- 首页：标题区 ---------- */
+
+.home-hero {
+  padding-block: clamp(56px, 9vw, 104px) clamp(8px, 2vw, 16px);
+  text-align: center;
+}
+
+.home-hero .kicker {
+  margin-bottom: 18px;
+}
+
+.home-hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.home-intro {
+  max-width: 620px;
+  margin: 20px auto 0;
+  font-size: 0.98rem;
+  line-height: 1.95;
+}
+
+.home-meta {
+  display: inline-block;
+  margin-top: 26px;
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.72);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+/* ---------- 首页：菜谱卡片 ---------- */
+
+.collection {
+  padding-top: clamp(36px, 5vw, 56px);
+}
+
+.collection-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.collection-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.collection-head h2::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--sage);
+}
+
+.collection-count {
+  font-size: 0.74rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2.6vw, 30px);
+}
+
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.recipe-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 26px 50px -32px rgba(63, 84, 66, 0.5);
+}
+
+.recipe-card:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 4px;
+}
+
+.recipe-card-media {
+  margin: 0;
+  overflow: hidden;
+}
+
+.recipe-card-media img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.recipe-card:hover .recipe-card-media img {
+  transform: scale(1.04);
+}
+
+.recipe-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px 22px;
+}
+
+.recipe-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.tag--time {
+  background: #f6ecdd;
+  color: #8a7255;
+}
+
+.recipe-card h2 {
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.recipe-card p {
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.card-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: auto;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sage-deep);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.recipe-card:hover .card-link {
+  background: var(--sage-soft);
+  border-color: var(--sage-soft);
+}
+
+.card-link .arrow {
+  transition: transform 0.2s ease;
+}
+
+.recipe-card:hover .card-link .arrow {
+  transform: translateX(3px);
+}
+
+/* ---------- 页脚 ---------- */
+
+.site-footer {
+  margin-top: clamp(56px, 8vw, 96px);
+  padding-block: 26px 36px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 960px) {
+  .recipe {
+    grid-template-columns: 1fr;
+  }
+
+  .recipe-media {
+    position: static;
+  }
+
+  .recipe-media img {
+    aspect-ratio: 16 / 11;
+  }
+
+  .recipe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .container,
+  .site-header {
+    width: min(100% - 32px, 1080px);
+  }
+
+  .header-note {
+    display: none;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .ingredients {
+    grid-template-columns: 1fr;
+  }
+
+  .meta {
+    padding-block: 14px;
+  }
+
+  .meta-value {
+    font-size: 0.92rem;
+  }
+
+  .steps li {
+    padding-left: 50px;
+  }
+
+  .steps li::before {
+    width: 32px;
+    height: 32px;
+    font-size: 0.76rem;
+  }
+
+  .tip {
+    padding: 18px 20px;
+  }
+
+  .home-hero h1 {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+  }
+
+  .recipe-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .collection-head {
+    margin-bottom: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recipe-media img,
+  .ingredient,
+  .ingredient input,
+  .ingredient input::after,
+  .recipe-card,
+  .recipe-card-media img,
+  .card-link .arrow {
+    transition: none;
+  }
+}
