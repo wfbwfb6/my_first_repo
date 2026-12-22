@@ -73,3 +73,4 @@ git push -u origin main
 
 - 全站仅使用 HTML + CSS；食材勾选为纯 CSS 交互，不需要 JavaScript。
 - 菜品示例图片为 AI 生成，正式使用时请替换为实拍图。
+本项目采用 MIT 开源许可证发布
